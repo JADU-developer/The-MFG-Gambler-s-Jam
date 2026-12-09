@@ -9,7 +9,7 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 target;
 
 
-    void Update()
+    void LateUpdate()
     {
         Vector2 mousePos = Mouse.current.position.ReadValue();
 
