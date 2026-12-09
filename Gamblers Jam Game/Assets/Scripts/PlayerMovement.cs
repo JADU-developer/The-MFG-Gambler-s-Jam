@@ -22,7 +22,6 @@ public class PlayerMovement : MonoBehaviour
                 target = hit.point;
                 GunMovingPart.LookAt(target);
             }
-
         }
     }
 }
