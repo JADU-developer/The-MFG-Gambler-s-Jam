@@ -5,6 +5,16 @@ ModelImporter:
   internalIDToNameTable: []
   externalObjects:
   - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gun nosal
+    second: {fileID: 2100000, guid: 4832738d7301d4b4a875ad53c5ba36cf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: grediant texture
+    second: {fileID: 2100000, guid: 4dcfc00ebde892142923a91bc40d3ef7, type: 2}
+  - first:
       type: UnityEngine:Texture2D
       assembly: UnityEngine.CoreModule
       name: Gemini_Generated_Image-100kb

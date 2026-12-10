@@ -1,4 +1,7 @@
+using SmoothShakeFree;
+using UnityEditor.Search;
 using UnityEngine;
+using UnityEngine.Pool;
 
 public class Enemy : MonoBehaviour, IAttackable
 {
@@ -8,11 +11,16 @@ public class Enemy : MonoBehaviour, IAttackable
     [SerializeField] private float health = 100f;
     [SerializeField] private int score = 200;
 
-    private WaveSpawner spawner;
 
-    public void Spawn(Vector3 pos, Quaternion rotation, WaveSpawner spawner)
+    [SerializeField] private ParticleSystem DieParticle;
+
+
+
+    private IObjectPool<GameObject> pool;
+
+    public void Spawn(Vector3 pos, Quaternion rotation, IObjectPool<GameObject> pool)
     {
-        this.spawner = spawner;
+        this.pool = pool;
         transform.position = pos;
         transform.rotation = rotation;
         gameObject.SetActive(true);
@@ -29,6 +37,7 @@ public class Enemy : MonoBehaviour, IAttackable
         Debug.LogWarning($"Hit {name}");
         health -= damage;
 
+
         if (health <= 0)
         {
             Die();
@@ -38,10 +47,14 @@ public class Enemy : MonoBehaviour, IAttackable
     private void Die()
     {
         GameEvents.RaiseOnEnemyDieEvent(score);
-        if (spawner != null)
+        Debug.Log("event");
+        Instantiate(DieParticle , transform.position , Quaternion.identity);
+        if (pool != null)
         {
-            spawner.enemyPool.Release(gameObject);
+            pool.Release(gameObject);
+
         }
+
         health = Maxhealth;
 
     }

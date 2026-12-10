@@ -1,110 +1,177 @@
+using System;
+using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Pool;
 
+
+
 public class WaveSpawner : MonoBehaviour
 {
- [SerializeField] private float enemyStartSpawnRate = 3f;
-    [SerializeField] private float enemyMinSpawnRate = 0.4f;
-    [SerializeField] private float enemySpeedUpRate = 0.05f;
-    private float currentEnemySpawnRate;
-    private float lastEnemySpawnTime = 0;
+    [Serializable]
+    public class WaveData
+    {
+        public int WaveNumber = 1;
+        public int enemyCount = 10;
+        public int humanCount = 2;
+        public float spawnRate = 1f;
+    }
 
-    [SerializeField] private float HumanStartSpawnRate = 6f;
-    [SerializeField] private float HumanMinSpawnRate = 1.5f;
-    [SerializeField] private float HumanSpeedUpRate = 0.03f;
-    private float currentHumanSpawnRate;
-    private float lastHumanSpawnTime = 0;
+    [SerializeField] private WaveData[] waveData;
+    [SerializeField] private float timeBTWWave = 5f;
+
+    [Header("Spawn Chances")]
+    [SerializeField, Range(0f, 1f)] private float bigEnemyChance = 0.1f;
+
+    private int currentWave = 0;
+    private float currentSpawnRate = 1f;
+    private float waveTimer = 0f;
+    private bool isSpawning = false;
+
+
+    [SerializeField] private TextMeshProUGUI WaveText;
 
     [SerializeField] private Transform[] SpawnPoints;
-    [SerializeField] private GameObject EnemyPrefab;
-    [SerializeField] private GameObject HumanPrefab;
+    [SerializeField] private GameObject smallEnemyPrefab;
+    [SerializeField] private GameObject bigEnemyPrefab;
+    [SerializeField] private GameObject girlHumanPrefab;
+    [SerializeField] private GameObject boyHumanPrefab;
+
 
     [SerializeField] private int minEnemyPoolObject = 10;
     [SerializeField] private int maxEnemyPoolObject = 50;
-
     [SerializeField] private int minHumanPoolObject = 5;
     [SerializeField] private int maxHumanPoolObject = 10;
 
-    public IObjectPool<GameObject> enemyPool;
-    public IObjectPool<GameObject> humanPool;
+
+    public IObjectPool<GameObject> smallEnemyPool;
+    public IObjectPool<GameObject> bigEnemyPool;
+    public IObjectPool<GameObject> girlHumanPool;
+    public IObjectPool<GameObject> boyHumanPool;
+
+
 
     void Start()
     {
-        enemyPool = new ObjectPool<GameObject>(PoolEnemeyCreate, PoolEnemyGet, PoolEnemyRelase, PoolEnemyOnDestroy, true, minEnemyPoolObject, maxEnemyPoolObject);
-        humanPool = new ObjectPool<GameObject>(PoolHumanCreate, PoolHumanGet, PoolHumanRelease, PoolHumanOnDestroy, true, minHumanPoolObject, maxHumanPoolObject);
+        smallEnemyPool = CreatePool(smallEnemyPrefab, minEnemyPoolObject, maxEnemyPoolObject);
+        bigEnemyPool = CreatePool(bigEnemyPrefab, minEnemyPoolObject / 2, maxEnemyPoolObject / 2);
+        girlHumanPool = CreatePool(girlHumanPrefab, minHumanPoolObject, maxHumanPoolObject);
+        boyHumanPool = CreatePool(boyHumanPrefab, minHumanPoolObject, maxHumanPoolObject);
 
-        currentEnemySpawnRate = enemyStartSpawnRate;
+        waveTimer = timeBTWWave;
+        UpdateWaveUI();
 
-        currentHumanSpawnRate = HumanStartSpawnRate;
+    }
 
-        lastEnemySpawnTime = Time.time + currentEnemySpawnRate;
-        lastHumanSpawnTime = Time.time + currentHumanSpawnRate;
+    private IObjectPool<GameObject> CreatePool(GameObject prefab, int defaultCapacity, int maxSize)
+    {
+        return new ObjectPool<GameObject>(
+            createFunc: () =>
+            {
+                GameObject obj = Instantiate(prefab);
+                obj.SetActive(false);
+                return obj;
+            },
+            actionOnGet: obj => obj.SetActive(true),
+            actionOnRelease: obj => obj.SetActive(false),
+            actionOnDestroy: obj => Destroy(obj),
+            collectionCheck: true,
+            defaultCapacity: defaultCapacity,
+            maxSize: maxSize
+        );
     }
 
 
 
     void Update()
     {
-        currentEnemySpawnRate = Mathf.Max(enemyMinSpawnRate, currentEnemySpawnRate - enemySpeedUpRate * Time.deltaTime);
-        currentHumanSpawnRate = Mathf.Max(HumanMinSpawnRate, currentHumanSpawnRate - HumanSpeedUpRate * Time.deltaTime);
-
-        if (Time.time >= lastEnemySpawnTime)
+        if (isSpawning)
         {
-            Enemy enemy = enemyPool.Get().GetComponent<Enemy>();
-            Transform spawnpoint = SpawnPoints[Random.Range(0, SpawnPoints.Length)];
-            enemy.Spawn(spawnpoint.position, spawnpoint.rotation, this);
-            lastEnemySpawnTime = Time.time + currentEnemySpawnRate;
+            return;
         }
-        if (Time.time >= lastHumanSpawnTime)
+
+        waveTimer -= Time.deltaTime;
+
+        if (waveTimer <= 0f)
         {
-            Human human = humanPool.Get().GetComponent<Human>();
-            Transform spawnpoint = SpawnPoints[Random.Range(0, SpawnPoints.Length)];
-            human.Spawn(spawnpoint.position, spawnpoint.rotation, this);
-            lastHumanSpawnTime = Time.time + currentHumanSpawnRate;
+            int waveIndex = Mathf.Min(currentWave, waveData.Length - 1);
+            StartCoroutine(SpawnWave(waveData[waveIndex]));
         }
     }
 
-    private void PoolHumanRelease(GameObject human)
+
+    private IEnumerator SpawnWave(WaveData wave)
     {
-        human.SetActive(false);
+        isSpawning = true;
+        currentSpawnRate = wave.spawnRate;
+        UpdateWaveUI();
+
+        int enemiesSpawned = 0;
+        int humansSpawned = 0;
+
+        while (enemiesSpawned < wave.enemyCount || humansSpawned < wave.humanCount)
+        {
+            if (enemiesSpawned < wave.enemyCount)
+            {
+                SpawnEnemy();
+                enemiesSpawned++;
+            }
+
+            if (humansSpawned < wave.humanCount)
+            {
+                SpawnHuman();
+                humansSpawned++;
+            }
+
+            yield return new WaitForSeconds(currentSpawnRate);
+        }
+
+        currentWave++;
+        waveTimer = timeBTWWave;
+        isSpawning = false;
     }
 
-    private void PoolHumanOnDestroy(GameObject human)
+    private void SpawnEnemy()
     {
-        Destroy(human);
+        Debug.Log("Spawn enemey");
+
+        Transform spawnPoint = SpawnPoints[UnityEngine.Random.Range(0, SpawnPoints.Length)];
+
+        IObjectPool<GameObject> chosenPool = UnityEngine.Random.value < bigEnemyChance
+            ? bigEnemyPool
+            : smallEnemyPool;
+
+        GameObject enemy = chosenPool.Get();
+        enemy.GetComponent<Enemy>().Spawn(spawnPoint.position, spawnPoint.rotation, chosenPool);
     }
 
-    private void PoolHumanGet(GameObject human)
+    private void SpawnHuman()
     {
-        human.SetActive(true);
+        Debug.Log("Spawn human");
+        Transform spawnPoint = SpawnPoints[UnityEngine.Random.Range(0, SpawnPoints.Length)];
+
+        IObjectPool<GameObject> chosenPool = UnityEngine.Random.value < 0.5f
+            ? girlHumanPool
+            : boyHumanPool;
+
+        GameObject human = chosenPool.Get();
+        human.GetComponent<Human>().Spawn(spawnPoint.position, spawnPoint.rotation, chosenPool);
     }
 
-    private GameObject PoolHumanCreate()
+    private void UpdateWaveUI()
     {
-        GameObject human = Instantiate(HumanPrefab);
-        human.SetActive(false);
-        return human;
-    }
 
-    private void PoolEnemyOnDestroy(GameObject enemy)
-    {
-        Destroy(enemy);
-    }
+        int displayWaveNumber;
+        if (currentWave < waveData.Length)
+        {
+            displayWaveNumber = waveData[currentWave].WaveNumber;
+        }
+        else
+        {
+            int lastIndex = waveData.Length - 1;
+            displayWaveNumber = waveData[lastIndex].WaveNumber + (currentWave - lastIndex);
+        }
 
-    private void PoolEnemyRelase(GameObject enemy)
-    {
-        enemy.SetActive(false);
-    }
-
-    private void PoolEnemyGet(GameObject enemy)
-    {
-        enemy.SetActive(true);
-    }
-
-    private GameObject PoolEnemeyCreate()
-    {
-        GameObject enemy = Instantiate(EnemyPrefab);
-        enemy.SetActive(false);
-        return enemy;
+        WaveText.text = "Wave " + displayWaveNumber;
     }
 }

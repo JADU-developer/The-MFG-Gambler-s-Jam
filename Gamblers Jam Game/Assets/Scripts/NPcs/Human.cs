@@ -1,6 +1,8 @@
 using System.Threading;
+using SmoothShakeFree;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Pool;
 
 public class Human : MonoBehaviour, IAttackable
 {
@@ -9,11 +11,20 @@ public class Human : MonoBehaviour, IAttackable
     private float speed;
     [SerializeField] private float health = 100f;
 
-    private WaveSpawner spawner;
 
-    public void Spawn(Vector3 pos, Quaternion rotation, WaveSpawner spawner)
+    [SerializeField] private ParticleSystem dieParticle;
+    [SerializeField] private AudioClip[] diesound;
+    [SerializeField] private float dieVolume = 1f;
+    [SerializeField] private float diePitch = 1f;
+
+
+
+
+    private IObjectPool<GameObject> pool;
+
+    public void Spawn(Vector3 pos, Quaternion rotation, IObjectPool<GameObject> pool)
     {
-        this.spawner = spawner;
+        this.pool = pool;
         transform.position = pos;
         transform.rotation = rotation;
         gameObject.SetActive(true);
@@ -26,7 +37,7 @@ public class Human : MonoBehaviour, IAttackable
 
     void Update()
     {
-        if(Physics.Raycast(transform.position , -transform.forward , out RaycastHit hit, 5f  ))
+        if (Physics.Raycast(transform.position, -transform.forward, out RaycastHit hit, 5f))
         {
             if (hit.collider.TryGetComponent(out Enemy enemy))
             {
@@ -49,6 +60,7 @@ public class Human : MonoBehaviour, IAttackable
         Debug.LogWarning($"Hit {name}");
         health -= damage;
 
+
         if (health <= 0)
         {
             Die();
@@ -57,7 +69,18 @@ public class Human : MonoBehaviour, IAttackable
 
     private void Die()
     {
+        SoundManager.instance.PlaySound(diesound , transform.position , dieVolume , diePitch);
+        Debug.Log("sound");
+        if (dieParticle != null)
+        {
+            Instantiate(dieParticle , transform.position , Quaternion.identity);
+            Debug.Log("particle");
+        }
+        
         GameEvents.RaiseOnHumanDieEvent();
-        spawner.humanPool.Release(this.gameObject);
+         Debug.Log("event");
+          if (pool != null)
+        pool.Release(this.gameObject);
+         Debug.Log("pool");
     }
 }
