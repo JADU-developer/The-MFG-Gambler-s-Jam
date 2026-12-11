@@ -1,6 +1,3 @@
-using System.Threading;
-using SmoothShakeFree;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -69,18 +66,30 @@ public class Human : MonoBehaviour, IAttackable
 
     private void Die()
     {
-        SoundManager.instance.PlaySound(diesound , transform.position , dieVolume , diePitch);
+        SoundManager.instance.PlaySound(diesound, transform.position, dieVolume, diePitch);
         Debug.Log("sound");
         if (dieParticle != null)
         {
-            Instantiate(dieParticle , transform.position , Quaternion.identity);
+            Instantiate(dieParticle, transform.position, Quaternion.identity);
             Debug.Log("particle");
         }
-        
+
         GameEvents.RaiseOnHumanDieEvent();
-         Debug.Log("event");
-          if (pool != null)
-        pool.Release(this.gameObject);
-         Debug.Log("pool");
+        Debug.Log("event");
+        if (pool != null)
+            pool.Release(this.gameObject);
+        Debug.Log("pool");
     }
+
+
+    public void RelasetoPool()
+    {
+        if (pool != null)
+        {
+            pool.Release(gameObject);
+        }
+    }
+
+
+
 }

@@ -91,37 +91,37 @@ TrailRenderer:
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: 0.12045592
-        inSlope: -0.36189982
-        outSlope: -0.36189982
+        value: 0.06591338
+        inSlope: -0.045460045
+        outSlope: -0.045460045
         tangentMode: 0
         weightedMode: 0
         inWeight: 0.33333334
-        outWeight: 0.22105263
+        outWeight: 0.25
       - serializedVersion: 3
         time: 1
         value: 0
-        inSlope: 0.049090907
-        outSlope: 0.049090907
+        inSlope: -0.05138339
+        outSlope: -0.05138339
         tangentMode: 0
         weightedMode: 0
-        inWeight: 0.23148149
+        inWeight: 0.1769231
         outWeight: 0
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
     colorGradient:
       serializedVersion: 2
-      key0: {r: 1, g: 0.9862567, b: 0.7216981, a: 0.84313726}
-      key1: {r: 1, g: 0.49558064, b: 0.042452812, a: 1}
+      key0: {r: 1, g: 0.5523572, b: 0.16509432, a: 0.84313726}
+      key1: {r: 1, g: 0.939927, b: 0.043137252, a: 1}
       key2: {r: 1, g: 1, b: 1, a: 0}
       key3: {r: 0, g: 0, b: 0, a: 0}
       key4: {r: 0, g: 0, b: 0, a: 0}
       key5: {r: 0, g: 0, b: 0, a: 0}
       key6: {r: 0, g: 0, b: 0, a: 0}
       key7: {r: 0, g: 0, b: 0, a: 0}
-      ctime0: 0
-      ctime1: 29684
+      ctime0: 21781
+      ctime1: 38165
       ctime2: 65535
       ctime3: 0
       ctime4: 0
@@ -137,7 +137,7 @@ TrailRenderer:
       atime6: 0
       atime7: 0
       m_Mode: 0
-      m_ColorSpace: -1
+      m_ColorSpace: 0
       m_NumColorKeys: 3
       m_NumAlphaKeys: 3
     numCornerVertices: 0

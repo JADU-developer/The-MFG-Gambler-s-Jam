@@ -35,4 +35,9 @@ public class GameSceneManager : MonoBehaviour
         SceneManager.LoadScene(buildindex);
         LoadingCanvas.SetActive(true);
     }
+
+    public void Quit()
+    {
+        Application.Quit();
+    }
 }

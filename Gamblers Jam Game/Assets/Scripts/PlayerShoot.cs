@@ -5,6 +5,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using SmoothShakeFree;
 using Unity.VisualScripting;
+using UnityEngine.Pool;
+using System.Reflection;
 
 public class PlayerShoot : MonoBehaviour
 {
@@ -64,8 +66,12 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private float coldPitch = 1f;
 
 
-    [SerializeField] private  ParticleSystem muzzelflash;
-    [SerializeField] private  ParticleSystem hitparticle;
+    [SerializeField] private ParticleSystem muzzelflash;
+    [SerializeField] private ParticleSystem hitparticle;
+
+
+    private IObjectPool<TrailRenderer> trailPool;
+
 
     void Start()
     {
@@ -76,12 +82,40 @@ public class PlayerShoot : MonoBehaviour
         HeatSlider.maxValue = getStunTime;
         HeatSlider.value = 0f;
 
-        if (nozzleRenderer != null)
+
+        nozzleMaterial = nozzleRenderer.material;
+        nozzleMaterial.EnableKeyword("_EMISSION");
+        UpdateNozzleEmission(0f);
+
+
+        trailPool = new ObjectPool<TrailRenderer>(
+            createFunc: () =>
+            {
+                TrailRenderer trail = Instantiate(trailPrefab, GunPoint.position, Quaternion.identity);
+                return trail;
+            },
+            actionOnGet: (TrailRenderer trailRenderer) =>
+            {
+                trailRenderer.emitting = false;
+                trailRenderer.transform.position = GunPoint.position;
+                trailRenderer.gameObject.SetActive(true);
+                trailRenderer.Clear();
+                trailRenderer.emitting = true;
+            },
+        actionOnRelease: (TrailRenderer trailRenderer) =>
         {
-            nozzleMaterial = nozzleRenderer.material;
-            nozzleMaterial.EnableKeyword("_EMISSION");
-            UpdateNozzleEmission(0f);
-        }
+            trailRenderer.emitting = false;
+            trailRenderer.Clear();
+            trailRenderer.gameObject.SetActive(false);
+        },
+        actionOnDestroy: (TrailRenderer trailRenderer) => { Destroy(trailRenderer.gameObject); },
+        collectionCheck: true,
+         defaultCapacity: 10,
+        maxSize: 50
+ );
+
+
+
     }
 
     void Update()
@@ -136,8 +170,8 @@ public class PlayerShoot : MonoBehaviour
         isStunned = true;
         float timer = remainStunTime;
 
-        
-        SoundManager.instance.PlaySound(HeatSound ,  transform.position , HeatVolume  ,  HeatPitch );
+
+        SoundManager.instance.PlaySound(HeatSound, transform.position, HeatVolume, HeatPitch);
 
         while (timer > 0)
         {
@@ -157,8 +191,8 @@ public class PlayerShoot : MonoBehaviour
         HeatSlider.value = 0f;
         UpdateNozzleEmission(0f);
 
-        
-    SoundManager.instance.PlaySound(coldSound ,  transform.position , coldVolume  ,  coldPitch );
+
+        SoundManager.instance.PlaySound(coldSound, transform.position, coldVolume, coldPitch);
 
         isStunned = false;
     }
@@ -183,12 +217,12 @@ public class PlayerShoot : MonoBehaviour
             {
                 if (enemy != null)
                 {
-                enemy.Hit(damage);
-                    
+                    enemy.Hit(damage);
+
                 }
             }
 
-            Instantiate(hitparticle, hit.point , Quaternion.identity);
+            Instantiate(hitparticle, hit.point, Quaternion.identity);
         }
         else
         {
@@ -197,15 +231,15 @@ public class PlayerShoot : MonoBehaviour
 
         muzzelflash.Play();
 
-        TrailRenderer trail = Instantiate(trailPrefab, GunPoint.position, Quaternion.identity);
+        TrailRenderer trail = trailPool.Get();
         StartCoroutine(SpawnTrail(trail, targetPoint));
 
         smoothShakeFree.StartShake();
 
         if (SoundManager.instance != null)
         {
-            
-        SoundManager.instance.PlaySound(shootSound ,  transform.position ,  shootVolume , shootPitch);
+
+            SoundManager.instance.PlaySound(shootSound, transform.position, shootVolume, shootPitch);
         }
 
         yield return new WaitForSeconds(currentFireRate);
@@ -214,19 +248,27 @@ public class PlayerShoot : MonoBehaviour
 
     private IEnumerator SpawnTrail(TrailRenderer trail, Vector3 hitPoint)
     {
-        Vector3 startPosition = trail.transform.position;
+        Vector3 startPosition = GunPoint.position;
+        trail.transform.position = startPosition;
         float distance = Vector3.Distance(startPosition, hitPoint);
         float remainingDistance = distance;
 
-        while (remainingDistance > 0)
+        while (remainingDistance > 0f && distance > 0f)
         {
-            trail.transform.position = Vector3.Lerp(startPosition, hitPoint, 1 - (remainingDistance / distance));
+            trail.transform.position = Vector3.Lerp(startPosition, hitPoint, 1f - (remainingDistance / distance));
             remainingDistance -= trailSpeed * Time.deltaTime;
             yield return null;
         }
 
         trail.transform.position = hitPoint;
 
-        Destroy(trail.gameObject, trail.time);
+        yield return new WaitForSeconds(trail.time);
+        trailPool.Release(trail);
+    }
+
+    private IEnumerator ReturnTaril(TrailRenderer trail, float time)
+    {
+        yield return new WaitForSeconds(time);
+        trailPool.Release(trail);
     }
 }

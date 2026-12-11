@@ -1,5 +1,3 @@
-using SmoothShakeFree;
-using UnityEditor.Search;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -48,7 +46,7 @@ public class Enemy : MonoBehaviour, IAttackable
     {
         GameEvents.RaiseOnEnemyDieEvent(score);
         Debug.Log("event");
-        Instantiate(DieParticle , transform.position , Quaternion.identity);
+        Instantiate(DieParticle, transform.position, Quaternion.identity);
         if (pool != null)
         {
             pool.Release(gameObject);
@@ -58,4 +56,17 @@ public class Enemy : MonoBehaviour, IAttackable
         health = Maxhealth;
 
     }
+
+
+    public void RelasetoPool()
+    {
+        if (pool != null)
+        {
+            pool.Release(gameObject);
+        }
+    }
+
+
+
+
 }
