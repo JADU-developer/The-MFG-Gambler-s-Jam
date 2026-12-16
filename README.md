@@ -27,6 +27,7 @@ Pixabay(SFX)</a> ,&nbsp;<a href="https://www.youtube.com/watch?v=Lzofxb1vATw">
 Music (GamePlay)</a> ,&nbsp;<a href="https://youtu.be/ggbnLqLYL58">
 Music (Main Menu)</a><br>Particle Effects :&nbsp;<a href="https://assetstore.unity.com/packages/vfx/particles/cartoon-fx-remaster-free-109565">
 Unity Assets</a>
-<br>Graphic : Tree <a href="https://in.pinterest.com/">Printers</a>,&nbsp;Ui emoji&nbsp;<a href="https://www.flaticon.com/">FlatIcon</a><br>
-Font : BitCoinSingle ,&nbsp;RubikGlitch<br><br></p>​
+<br>Graphic : Tree <a href="https://in.pinterest.com/">Printers</a>,&nbsp;Ui emoji&nbsp;<a href="https://www.flaticon.com/">FlatIcon</a>
+Font : BitCoinSingle ,&nbsp;RubikGlitch​ <br>
+Textures : [TextureLabs](https://texturelabs.org/)<br>
 
