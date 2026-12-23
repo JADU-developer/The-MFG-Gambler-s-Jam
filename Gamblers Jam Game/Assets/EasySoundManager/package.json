@@ -1,0 +1,10 @@
+{
+    "name": "com.jadugamestudio.easysoundmanager",
+    "version": "1.0.0",
+    "displayName": "Easy Sound Manager",
+    "description": "A lightweight, object-pooled audio manager for Unity.",
+    "unity": "6000.3",
+    "author": {
+        "name": "JADU Game Studio"
+    }
+}
